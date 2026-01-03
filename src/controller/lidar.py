@@ -16,16 +16,19 @@ class LidarController(QThread):
         :param baudrate: Baudrate for Lidar, default 115200
         """
         super().__init__()
+        print("[Lidar] Initializing LidarController")
         self.port = port
-        # if self.port is None:
-        #     raise RuntimeError("Lidar not found on any serial port")
+        if self.port is None:
+            print(f"[Lidar] No port specified, auto-detection not implemented.")
+        else:
+            print(f"[Lidar] Using specified port: {self.port}")
         self.baudrate = baudrate
         self.ser: serial.Serial = None
         self._running = False
 
     def _open_serial(self):
         """Open serial port"""
-        self.ser = serial.Serial(self.port, self.baudrate, timeout=1)
+        self.ser = serial.Serial(self.port, self.baudrate, timeout=0.05)
         print(f"[Lidar] Connected to {self.port}")
 
     def _cleanup_serial(self):
@@ -59,6 +62,7 @@ class LidarController(QThread):
 
     def run(self):
         """Start the Lidar reading thread"""
+        print(f"[Lidar] Starting LidarController thread on port {self.port}")
         try:
             self._open_serial()
             self._running = True
@@ -71,13 +75,20 @@ class LidarController(QThread):
         except serial.SerialException as e:
             self.connection_lost.emit()
             msg = f"[Lidar] Serial error: {e}"
-            add_log(LogLevel.INFO.value, LogSource.TFLUNA_CONTROLLER.value, msg)
+            add_log(LogLevel.INFO.value, LogSource.LIDAR_CONTROLLER.value, msg)
 
         finally:
             self._cleanup_serial()
 
     def stop(self):
-        """Stop the thread safely"""
         self._running = False
-        self.wait()
+        print("[Lidar] Stop requested")
+
+        try:
+            if self.ser:
+                self.ser.cancel_read()
+        except:
+            pass
+
+        self.wait(500)  # Wait for thread to finish
         self._cleanup_serial()

@@ -1,3 +1,4 @@
+import os
 from PyQt5.QtCore import QThread, pyqtSignal
 from PyQt5.QtGui import QImage
 import cv2
@@ -5,14 +6,14 @@ from ultralytics import YOLO
 
 from configs.config_manager import ConfigManager
 from controller.serial import SerialController
-from controller.lidar import LidarController
+from utils.path import ROOT_DIR
 
 
 class YOLOThreadController(QThread):
     frame_ready = pyqtSignal(QImage)
     detection_ready = pyqtSignal(str)
 
-    def __init__(self):
+    def __init__(self, lidar_left, lidar_right):
         super().__init__()
         self.running = False
         self.cap = None
@@ -21,26 +22,33 @@ class YOLOThreadController(QThread):
 
         self._init_configs()
         self._init_serial_controller()
-        self._init_lidar_controller()
+
+        self.lidar_left = lidar_left
+        self.lidar_right = lidar_right
+
+        self.lidar_left.data_received.connect(self.update_left_distance)
+        self.lidar_right.data_received.connect(self.update_right_distance)
 
     def _init_configs(self):
         self.config_manager = ConfigManager()
         self.configs = self.config_manager.get_all()
+
         self.camera_index = self.configs.get("CAMERA_INDEX", 0)
         self.model_name = self.configs.get("YOLO_MODEL", "medium_tree")
         self.conf_threshold = self.configs.get("CONFIDENCE", 0.6)
         self.serial_port = self.configs.get("SERIAL_PORT", "")
         self.baudrate = self.configs.get("BAUDRATE", 9600)
         self.frame_skip = self.configs.get("FPS", 5)
-        self.lidar_left_port = self.configs.get("LIDAR_LEFT_PORT", "")
-        self.lidar_right_port = self.configs.get("LIDAR_RIGHT_PORT", "")
         self.lidar_threshold = self.configs.get("LIDAR_THRESHOLD", 200)
 
         self.counter = 0
         self.model = YOLO(self._get_model_path(self.model_name))
 
     def _get_model_path(self, model_name):
-        return f"models/{model_name}_ncnn_model"
+        MODEL_PATH = os.path.join(ROOT_DIR, "models", model_name)
+
+        print(f"[YOLOThread] Model path: {MODEL_PATH}")
+        return MODEL_PATH
 
     def _init_serial_controller(self):
         if self.serial_port:
@@ -51,17 +59,6 @@ class YOLOThreadController(QThread):
         else:
             self.serial_controller = None
 
-    def _init_lidar_controller(self):
-
-        self.lidar_left = LidarController(port=self.lidar_left_port)
-        self.lidar_right = LidarController(port=self.lidar_right_port)
-
-        self.lidar_left.data_received.connect(self.update_left_distance)
-        self.lidar_right.data_received.connect(self.update_right_distance)
-
-        self.lidar_left.start()
-        self.lidar_right.start()
-
     def update_left_distance(self, data):
         self.left_distance = data["distance_cm"]
 
@@ -69,22 +66,28 @@ class YOLOThreadController(QThread):
         self.right_distance = data["distance_cm"]
 
     def _is_distance_valid(self, position):
+        print(f"[YOLOThread] Checking distance for position: {position}")
+        # MIN_THRESHOLD = 10  # minimum 10 cm
 
-        if position == "LEFT":
-            print(f"======LEFT: {self.left_distance}cm")
-            return (
-                self.left_distance is not None
-                and self.left_distance < self.lidar_threshold
-            )
+        # if position == "LEFT":
+        #     print(f"======LEFT: {self.left_distance}cm")
+        #     print(f"======[YOLOThrede] : min threshold {MIN_THRESHOLD}")
+        #     print(f"======[YOLOThrede] : max threshold {self.lidar_threshold}")
+        #     return (
+        #         self.left_distance is not None
+        #         and MIN_THRESHOLD < self.left_distance < self.lidar_threshold
+        #     )
 
-        elif position == "RIGHT":
-            print(f"======RIGHT: {self.right_distance}cm")
-            return (
-                self.right_distance is not None
-                and self.right_distance < self.lidar_threshold
-            )
+        # elif position == "RIGHT":
+        #     print(f"======LEFT: {self.left_distance}cm")
+        #     print(f"======[YOLOThrede] : min threshold {MIN_THRESHOLD}")
+        #     print(f"======[YOLOThrede] : max threshold {self.lidar_threshold}")
+        #     return (
+        #         self.right_distance is not None
+        #         and MIN_THRESHOLD < self.right_distance < self.lidar_threshold
+        #     )
 
-        return False
+        return True
 
     def get_object_position(self, frame_width, box):
         x1, y1, x2, y2 = box.xyxy[0]
@@ -107,14 +110,18 @@ class YOLOThreadController(QThread):
             self.serial_controller.send(message)
 
     def setup(self):
-        inferance_type = "videos"
+        inferance_type = "webcam"
         source = (
             self.camera_index
             if inferance_type == "webcam"
-            else "videos/sample-large-1.MOV"
+            else "videos/sample-small-v1.mp4"
         )
 
         self.cap = cv2.VideoCapture(source)
+
+        if not self.cap.isOpened():
+            raise RuntimeError(f"Failed to open camera at index {self.camera_index}")
+
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         self.cap.set(cv2.CAP_PROP_FPS, 30)
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
@@ -123,47 +130,104 @@ class YOLOThreadController(QThread):
 
     def run(self):
         self.running = True
+        last_annotated = None
 
         while self.running:
+            if self.cap is None:
+                break
+
             ret, frame = self.cap.read()
-            if not ret:
+
+            if not ret or frame is None:
+                QThread.msleep(10)
                 continue
 
-            self.counter += 1
-            do_detect = self.counter % self.frame_skip == 0
-
-            if do_detect:
-                results = self.model.predict(
-                    frame,
-                    verbose=False,
-                    imgsz=640,
-                    device="cpu",
-                )
-                annotated = results[0].plot()
             else:
-                annotated = frame
+                self.counter += 1
+                do_detect = self.counter % max(1, self.frame_skip) == 0
+
+                if do_detect:
+                    if not self.running:
+                        break
+
+                    results = self.model(
+                        frame,
+                        imgsz=640,
+                        verbose=False,
+                        conf=self.conf_threshold,
+                    )
+
+                    if not self.running:
+                        break
+
+                    annotated = results[0].plot()
+                    last_annotated = annotated
+
+                    if results[0].boxes is not None and len(results[0].boxes) > 0:
+                        cls = int(results[0].boxes[0].cls)
+                        name = results[0].names[cls]
+                        conf = float(results[0].boxes[0].conf)
+                        box = results[0].boxes[0]
+                        position = self.get_object_position(frame.shape[1], box)
+
+                        message = ""
+
+                        if position == "LEFT":
+                            message = (
+                                f"Left |{name}| {conf:.2f}| {self.left_distance} cm"
+                            )
+
+                        if position == "RIGHT":
+                            message = (
+                                f"Right |{name}| {conf:.2f}| {self.right_distance} cm"
+                            )
+
+                        self.detection_ready.emit(message)
+
+                        if self._is_distance_valid(position):
+                            self._send_serial_message(position)
+                else:
+                    annotated = last_annotated if last_annotated is not None else frame
+
+            if annotated is None or annotated.size == 0:
+                continue
 
             rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
-            h, w, ch = rgb.shape
-            qt_image = QImage(rgb.data, w, h, ch * w, QImage.Format_RGB888)
-            self.frame_ready.emit(qt_image)
+            h, w = rgb.shape[:2]
 
-            if do_detect and results[0].boxes:
-                cls = int(results[0].boxes[0].cls)
-                name = results[0].names[cls]
-                conf = float(results[0].boxes[0].conf)
-                box = results[0].boxes[0]
-                position = self.get_object_position(frame.shape[1], box)
+            if not self.running:
+                break
 
-                self.detection_ready.emit(f"{name} ({conf:.2f}) | {position}")
+            qt_image = QImage(rgb.data, w, h, w * 3, QImage.Format_RGB888).copy()
 
-                if self._is_distance_valid(position):
-                    print(f"======send to serial======={position}=======")
-                    self._send_serial_message(position)
+            if not self.running:
+                break
+
+            try:
+                self.frame_ready.emit(qt_image)
+            except RuntimeError:
+                break
 
     def stop(self):
+        print("[YOLOThread] Stop requested")
+
         self.running = False
-        if self.cap:
-            self.cap.release()
-        self.quit()
-        self.wait(200)
+
+        # Tunggu loop selesai
+        if self.isRunning():
+            self.wait()
+
+        # Cleanup camera
+        try:
+            if self.cap is not None:
+                self.cap.release()
+        except Exception as e:
+            print("[YOLOThread] cap release error:", e)
+
+        self.cap = None
+
+        if self.serial_controller:
+            self.serial_controller.stop()
+            self.serial_controller = None
+
+        print("[YOLOThread] Fully stopped")

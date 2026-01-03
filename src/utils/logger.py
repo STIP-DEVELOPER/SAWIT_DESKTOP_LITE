@@ -3,23 +3,28 @@ import os
 from datetime import datetime
 from threading import Lock
 
-LOG_FILE = os.path.join(os.getcwd(), "./logs/data.json")
+from utils.path import DATA_JSON
+
+
+print(f"[Logger] Log file path: {DATA_JSON}")
+
+
 _log_lock = Lock()
-MAX_LOG_COUNT = 5
+MAX_LOG_COUNT = 50
 
 
 def _read_logs():
-    if not os.path.exists(LOG_FILE):
+    if not os.path.exists(DATA_JSON):
         return []
     try:
-        with open(LOG_FILE, "r") as f:
+        with open(DATA_JSON, "r") as f:
             return json.load(f)
     except json.JSONDecodeError:
         return []
 
 
 def _write_logs(logs):
-    with open(LOG_FILE, "w") as f:
+    with open(DATA_JSON, "w") as f:
         json.dump(logs, f, indent=4)
 
 

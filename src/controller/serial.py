@@ -2,6 +2,9 @@ import serial
 from PyQt5.QtCore import QThread, pyqtSignal
 import time
 
+from enums.log import LogLevel, LogSource
+from utils.logger import add_log
+
 
 class SerialController(QThread):
     data_received = pyqtSignal(str)
@@ -13,7 +16,6 @@ class SerialController(QThread):
         self.baudrate = baudrate
         self.ser = None
         self.is_busy = False
-
         self._running = False
 
     def run(self):
@@ -42,39 +44,77 @@ class SerialController(QThread):
         """Read a single line from serial if available"""
         if self.ser and self.ser.in_waiting > 0:
             try:
-                line = self.ser.readline().decode(errors="ignore").strip()
-                if line:
-                    self.data_received.emit(line)
-                    print(f"[Serial] - {line}")
+                line = self.ser.read(1).decode("utf-8", "ignore")
 
-                if "BUSY" in line.upper():
+                if not line:
+                    return
+
+                if line == "1":  # BUSY
                     self.is_busy = True
-                    print("[Serial] Arduino BUSY → Stop sending commands")
+                    print("[Serial] Controller BUSY → Stop sending commands")
 
-                elif "READY" in line.upper():
+                elif line == "0":  # READY
                     self.is_busy = False
-                    print("[Serial] Arduino READY → Send enabled")
+                    time.sleep(0.02)
+
+                    print("[Serial] Controller READY → Send enabled")
+
+                self.data_received.emit(line)
+                print(f"[Serial] - {line}")
 
             except Exception as e:
                 print(f"[Serial] Failed to read data: {e}")
+                add_log(
+                    LogLevel.ERROR.value,
+                    LogSource.SERIAL_CONTROLLER.value,
+                    f"Serial read error: {str(e)}",
+                )
 
     def send(self, data):
         """Send data to serial"""
+
+        if self.is_busy:
+            print(f"[Serial] IGNORE (BUSY): {data}")
+            return
+
         if self.ser and self.ser.is_open:
             try:
-                self.ser.write((data + "\n").encode())
-                print(f"[Serial] Sent: {data}")
+                cmd = self._encode_command(data)
+                self.ser.write(cmd.encode())
+                print(f"[Serial] Sent: {cmd}")
             except Exception as e:
                 print(f"[Serial] Failed to send: {e}")
+                add_log(
+                    LogLevel.ERROR.value,
+                    LogSource.SERIAL_CONTROLLER.value,
+                    f"Serial send error: {str(e)}",
+                )
+
+    def _encode_command(self, cmd: str) -> str:
+        cmd = cmd.upper().strip()
+
+        if cmd == "LEFT":
+            return "L"
+        elif cmd == "RIGHT":
+            return "R"
+        else:
+            raise ValueError(f"Unknown command: {cmd}")
 
     def _handle_serial_error(self, error):
         """Handle serial errors and emit connection_lost"""
         print(f"[Serial] Error: {error}")
+        add_log(
+            LogLevel.ERROR.value,
+            LogSource.SERIAL_CONTROLLER.value,
+            f"{str(error)}",
+        )
         self.connection_lost.emit()
 
     def _cleanup_serial(self):
         """Close serial port safely"""
         if self.ser and self.ser.is_open:
+            self.ser.reset_output_buffer()
+            self.ser.reset_input_buffer()
             self.ser.close()
             print(f"[Serial] Connection closed")
 

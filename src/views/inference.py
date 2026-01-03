@@ -9,6 +9,8 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QPixmap
 
+from configs.config_manager import ConfigManager
+from controller.lidar import LidarController
 from enums.log import LogLevel, LogSource
 from ui.button import Button
 from utils.format import format_log_text
@@ -25,6 +27,26 @@ class InferencePage(QWidget):
         self.yolo_thread = None
         self.original_frame_size = None
         self._build_ui()
+        self._init_configs()
+
+    def _init_configs(self):
+        self.config_manager = ConfigManager()
+        self.configs = self.config_manager.get_all()
+
+        self.lidar_left_port = self.configs.get("LIDAR_LEFT_PORT", "")
+        self.lidar_right_port = self.configs.get("LIDAR_RIGHT_PORT", "")
+
+        # self.lidar_left_port = "/dev/lidar_left"
+        # self.lidar_right_port = "/dev/lidar_right"
+
+        self.lidar_left = LidarController(port=self.lidar_left_port)
+        self.lidar_right = LidarController(port=self.lidar_right_port)
+
+        self.lidar_left.start()
+        self.lidar_right.start()
+
+        print(f"[InferencePage] Lidar Left Port: {self.lidar_left_port}")
+        print(f"[InferencePage] Lidar Right Port: {self.lidar_right_port}")
 
     def _build_ui(self):
         self.camera_container = QWidget(self)
@@ -79,6 +101,7 @@ class InferencePage(QWidget):
 
     def toggle_start_stop(self):
         """Toggle inference start/stop state."""
+
         self.is_running = not self.is_running
 
         if self.is_running:
@@ -145,7 +168,14 @@ class InferencePage(QWidget):
 
     def start_yolo(self):
         try:
-            self.yolo_thread = YOLOThreadController()
+            # self._init_configs() #potensial bug
+            self.yolo_thread = YOLOThreadController(
+                lidar_left=self.lidar_left, lidar_right=self.lidar_right
+            )
+
+            if self.yolo_thread and self.yolo_thread.isRunning():
+                self.yolo_thread.stop()
+                self.yolo_thread.wait(3000)
 
             self.yolo_thread.frame_ready.connect(self.display_frame)
             self.yolo_thread.detection_ready.connect(self._append_log)
@@ -164,8 +194,10 @@ class InferencePage(QWidget):
 
     def stop_yolo(self):
         """Stop YOLO detection thread"""
-        if self.yolo_thread:
+
+        if self.yolo_thread and self.yolo_thread.isRunning():
             self.yolo_thread.stop()
+            self.yolo_thread.wait(3000)
             self.yolo_thread = None
             self.original_frame_size = None
 

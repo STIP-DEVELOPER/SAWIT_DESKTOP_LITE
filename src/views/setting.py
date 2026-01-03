@@ -1,3 +1,4 @@
+import os
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (
     QWidget,
@@ -14,6 +15,7 @@ from ui.button import Button
 from ui.dropdown import Dropdown
 from ui.input import InputForm
 from utils.logger import add_log
+from utils.path import MODELS_DIR, ROOT_DIR
 from utils.serial import get_serial_ports
 from utils.icon import get_icon
 
@@ -28,6 +30,19 @@ def detect_camera_indexes(max_test=5):
             indexes.append(str(i))
             cap.release()
     return indexes
+
+
+def get_available_models():
+
+    if not os.path.exists(MODELS_DIR):
+        return ["No models found"]
+    return sorted(
+        [
+            d
+            for d in os.listdir(MODELS_DIR)
+            if os.path.isdir(os.path.join(MODELS_DIR, d)) and not d.startswith("__")
+        ]
+    )
 
 
 class SettingsPage(QWidget):
@@ -48,7 +63,7 @@ class SettingsPage(QWidget):
         detected_cameras = detect_camera_indexes()
 
         if not detected_cameras:
-            detected_cameras = ["0", "1"]  # fallback
+            detected_cameras = []
 
         usb_ports = get_serial_ports()
         usb_ports.append("None")
@@ -60,13 +75,7 @@ class SettingsPage(QWidget):
             items=detected_cameras,
         )
 
-        self.select_model = Dropdown(
-            items=[
-                "small_tree",
-                "medium_tree",
-                "large_tree",
-            ],
-        )
+        self.select_model = Dropdown(items=get_available_models())
 
         self.select_port = Dropdown(
             items=usb_ports,
@@ -96,6 +105,14 @@ class SettingsPage(QWidget):
 
         self.select_lidar_threshold = Dropdown(
             items=["100", "150", "200", "250", "300", "350", "400", "500"],
+        )
+
+        self.select_gps_port = Dropdown(
+            items=usb_ports,
+        )
+
+        self.select_gps_interval = Dropdown(
+            items=["10 menit", "20 menit", "30 menit", "60 menit"],
         )
 
         camera_header = QLabel("Camera")
@@ -145,14 +162,40 @@ class SettingsPage(QWidget):
         grid.addWidget(QLabel("Lidar Threshold:"), 8, 0, alignment=Qt.AlignRight)
         grid.addWidget(self.select_lidar_threshold, 8, 1)
 
+        gps_header = QLabel("GPS")
+        gps_header.setStyleSheet(
+            "font-weight: bold; font-size: 14px; margin-top: 10px;"
+        )
+        grid.addWidget(gps_header, 9, 0, 1, 4)
+
+        grid.addWidget(QLabel("GPS Port:"), 10, 0, alignment=Qt.AlignRight)
+        grid.addWidget(self.select_gps_port, 10, 1)
+
+        grid.addWidget(QLabel("GPS Interval:"), 10, 2, alignment=Qt.AlignRight)
+        grid.addWidget(self.select_gps_interval, 10, 3)
+
+        grid.addWidget(self.select_lidar_threshold, 8, 1)
+
+        self.refresh_button = Button(
+            text="Refresh Ports",
+            icon_path=get_icon("refresh.png"),
+        )
+        self.refresh_button.clicked.connect(self._refresh_ports)
+
         self.save_button = Button(
             text="Save Settings",
             icon_path=get_icon("save.png"),
         )
         self.save_button.clicked.connect(self._save_settings)
 
+        # button_layout = QHBoxLayout()
+        # button_layout.addStretch()
+        # button_layout.addWidget(self.save_button)
+        # button_layout.setContentsMargins(0, 0, 20, 20)
+
         button_layout = QHBoxLayout()
         button_layout.addStretch()
+        button_layout.addWidget(self.refresh_button)  # ⬅ Tambahkan ini
         button_layout.addWidget(self.save_button)
         button_layout.setContentsMargins(0, 0, 20, 20)
 
@@ -160,6 +203,21 @@ class SettingsPage(QWidget):
         layout.addLayout(button_layout)
         layout.addStretch()
         self.setLayout(layout)
+
+    def _refresh_ports(self):
+        usb_ports = get_serial_ports()
+        usb_ports.append("None")
+
+        if not usb_ports:
+            usb_ports = ["No ports detected"]
+
+        # Update semua dropdown port
+        self.select_port.set_items(usb_ports)
+        self.select_lidar_left.set_items(usb_ports)
+        self.select_lidar_right.set_items(usb_ports)
+        self.select_gps_port.set_items(usb_ports)
+
+        QMessageBox.information(self, "Info", "Daftar port berhasil diperbarui.")
 
     def _load_settings(self):
         cfg = self.configs.get_all()
@@ -191,6 +249,16 @@ class SettingsPage(QWidget):
         if "LIDAR_THRESHOLD" in cfg:
             self.select_lidar_threshold.set_value(str(cfg["LIDAR_THRESHOLD"]))
 
+        if "GPS_PORT" in cfg:
+            self.select_gps_port.set_value(cfg["GPS_PORT"])
+        else:
+            self.select_gps_port.set_value("None")
+
+        if "GPS_LOG_INTERVAL" in cfg:
+            self.select_gps_interval.set_value(cfg["GPS_LOG_INTERVAL"])
+        else:
+            self.select_gps_interval.set_value("30 menit")
+
     def _save_settings(self):
         try:
             camera_index = int(self.select_camera.get_value())
@@ -203,6 +271,13 @@ class SettingsPage(QWidget):
             lidar_right_port = self.select_lidar_right.get_value()
             lidar_threshold = int(self.select_lidar_threshold.get_value())
 
+            gps_port = self.select_gps_port.get_value()
+            if gps_port == "None":
+                gps_port = ""
+
+            gps_interval_text = self.select_gps_interval.get_value()
+            gps_interval_minutes = int(gps_interval_text.split()[0])
+
             self.configs.set_config("CAMERA_INDEX", camera_index)
             self.configs.set_config("YOLO_MODEL", model)
             self.configs.set_config("SERIAL_PORT", serial_port)
@@ -212,6 +287,10 @@ class SettingsPage(QWidget):
             self.configs.set_config("LIDAR_LEFT_PORT", lidar_left_port)
             self.configs.set_config("LIDAR_RIGHT_PORT", lidar_right_port)
             self.configs.set_config("LIDAR_THRESHOLD", lidar_threshold)
+
+            self.configs.set_config("GPS_PORT", gps_port)
+            self.configs.set_config("GPS_LOG_INTERVAL", gps_interval_text)
+            self.configs.set_config("GPS_LOG_INTERVAL_MINUTES", gps_interval_minutes)
 
             QMessageBox.information(self, "Successful", "Berhasil disimpan")
 
