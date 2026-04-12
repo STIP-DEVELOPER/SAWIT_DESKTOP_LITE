@@ -1,302 +1,302 @@
 [
     {
-        "timestamp": "2025-12-08T23:56:48",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:56:48",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:56:58",
+        "timestamp": "2025-12-10T08:08:20",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference stopped"
     },
     {
-        "timestamp": "2025-12-08T23:57:07",
-        "level": "INFO",
-        "source": "UI_HOME",
-        "message": "Inference started"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:07",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:14",
-        "level": "INFO",
-        "source": "UI_HOME",
-        "message": "Inference stopped"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:17",
-        "level": "INFO",
-        "source": "UI_HOME",
-        "message": "Inference started"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:17",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:17",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:22",
-        "level": "INFO",
-        "source": "UI_HOME",
-        "message": "Inference stopped"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:40",
+        "timestamp": "2025-12-10T08:08:32",
         "level": "INFO",
         "source": "UI_SETTINGS",
-        "message": "Settings saved {'CAMERA_INDEX': 0, 'YOLO_MODEL': 'general_ncnn_model', 'SERIAL_PORT': '/dev/cu.usbserial-14210', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': '/dev/cu.usbserial-0001', 'LIDAR_RIGHT_PORT': '/dev/cu.usbserial-2', 'LIDAR_THRESHOLD': 100, 'GPS_PORT': '', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'general_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
     },
     {
-        "timestamp": "2025-12-08T23:57:43",
+        "timestamp": "2025-12-10T08:08:35",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:57:44",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:44",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:57:44",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:01",
+        "timestamp": "2025-12-10T08:09:14",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference stopped"
     },
     {
-        "timestamp": "2025-12-08T23:58:02",
+        "timestamp": "2025-12-10T08:09:22",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'largetreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T08:09:25",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:58:02",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:02",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:10",
-        "level": "INFO",
-        "source": "UI_HOME",
-        "message": "Inference stopped"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:12",
+        "timestamp": "1970-01-01T07:01:53",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:58:12",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
+        "timestamp": "1970-01-01T07:01:53",
+        "level": "ERROR",
+        "source": "SERIAL_CONTROLLER",
+        "message": "[Errno 2] could not open port /dev/ttyUSB0: [Errno 2] No such file or directory: '/dev/ttyUSB0'"
     },
     {
-        "timestamp": "2025-12-08T23:58:12",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:21",
-        "level": "INFO",
-        "source": "UI_HOME",
-        "message": "Inference stopped"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:21",
+        "timestamp": "2025-12-10T07:48:38",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:58:21",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
+        "timestamp": "2025-12-10T07:48:38",
+        "level": "ERROR",
+        "source": "SERIAL_CONTROLLER",
+        "message": "[Errno 2] could not open port /dev/ttyUSB0: [Errno 2] No such file or directory: '/dev/ttyUSB0'"
     },
     {
-        "timestamp": "2025-12-08T23:58:24",
+        "timestamp": "2025-12-10T07:49:15",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference stopped"
     },
     {
-        "timestamp": "2025-12-08T23:58:28",
+        "timestamp": "2025-12-10T07:49:26",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'general_ncnn_model', 'SERIAL_PORT': '/dev/ttyACM0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyACM0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T07:49:29",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:58:28",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:28",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:28",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:35",
+        "timestamp": "2025-12-10T07:50:27",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference stopped"
     },
     {
-        "timestamp": "2025-12-08T23:58:36",
+        "timestamp": "2025-12-10T07:50:40",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'smalltreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyACM0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyACM0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T07:50:45",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:58:36",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:36",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:45",
+        "timestamp": "2025-12-10T07:52:39",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference stopped"
     },
     {
-        "timestamp": "2025-12-08T23:58:46",
+        "timestamp": "2025-12-10T07:52:48",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'general_ncnn_model', 'SERIAL_PORT': '/dev/ttyACM0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyACM0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T07:52:52",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:58:46",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:51",
-        "level": "INFO",
-        "source": "UI_HOME",
-        "message": "Inference stopped"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:52",
+        "timestamp": "2025-12-10T07:48:26",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:58:52",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:52",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:58:52",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:59:00",
+        "timestamp": "2025-12-10T09:02:42",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference stopped"
     },
     {
-        "timestamp": "2025-12-08T23:59:04",
+        "timestamp": "1970-01-01T07:01:10",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-08T23:59:04",
-        "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: device reports readiness to read but returned no data (device disconnected or multiple access on port?)"
-    },
-    {
-        "timestamp": "2025-12-08T23:59:13",
+        "timestamp": "1970-01-01T08:14:54",
         "level": "INFO",
         "source": "UI_HOME",
         "message": "Inference stopped"
     },
     {
-        "timestamp": "2025-12-09T00:09:44",
+        "timestamp": "2025-12-10T07:50:19",
         "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: read failed: [Errno 6] Device not configured"
+        "source": "UI_HOME",
+        "message": "Inference started"
     },
     {
-        "timestamp": "2025-12-09T00:09:44",
+        "timestamp": "1970-01-01T07:05:50",
         "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: read failed: [Errno 6] Device not configured"
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'general_ncnn_model', 'SERIAL_PORT': '/dev/ttyACM0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyACM0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
     },
     {
-        "timestamp": "2025-12-09T00:09:44",
+        "timestamp": "1970-01-01T07:06:18",
         "level": "INFO",
-        "source": "LIDAR_CONTROLLER",
-        "message": "[Lidar] Serial error: read failed: [Errno 6] Device not configured"
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "1970-01-01T07:01:54",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "1970-01-01T07:02:13",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference stopped"
+    },
+    {
+        "timestamp": "2025-12-10T07:53:14",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'smalltreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyACM0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyACM0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T07:53:23",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "2025-12-10T07:55:35",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference stopped"
+    },
+    {
+        "timestamp": "2025-12-10T08:25:02",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "2025-12-10T08:25:02",
+        "level": "ERROR",
+        "source": "SERIAL_CONTROLLER",
+        "message": "[Errno 2] could not open port /dev/ttyACM0: [Errno 2] No such file or directory: '/dev/ttyACM0'"
+    },
+    {
+        "timestamp": "2025-12-10T07:51:07",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'smalltreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyUSB0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T07:51:10",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "2025-12-10T08:12:22",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference stopped"
+    },
+    {
+        "timestamp": "2025-12-10T08:12:45",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'general_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 5, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyUSB0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T08:12:50",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "2025-12-10T08:12:57",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference stopped"
+    },
+    {
+        "timestamp": "2025-12-10T08:13:15",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'smalltreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 10, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 300, 'GPS_PORT': '/dev/ttyUSB0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T08:13:20",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "2025-12-10T08:13:31",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference stopped"
+    },
+    {
+        "timestamp": "2025-12-10T08:14:14",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'smalltreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 10, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 350, 'GPS_PORT': '/dev/ttyUSB0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T08:14:18",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "2025-12-10T08:15:39",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference stopped"
+    },
+    {
+        "timestamp": "2025-12-10T08:16:34",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 4, 'YOLO_MODEL': 'largetreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 10, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 350, 'GPS_PORT': '/dev/ttyUSB0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T08:16:37",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
+    },
+    {
+        "timestamp": "2025-12-10T08:17:41",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference stopped"
+    },
+    {
+        "timestamp": "2025-12-10T08:18:34",
+        "level": "INFO",
+        "source": "UI_SETTINGS",
+        "message": "Settings saved {'CAMERA_INDEX': 2, 'YOLO_MODEL': 'smalltreev1_ncnn_model', 'SERIAL_PORT': '/dev/ttyUSB0', 'CONFIDENCE': 0.5, 'BAUDRATE': 9600, 'FPS': 10, 'LIDAR_LEFT_PORT': 'None', 'LIDAR_RIGHT_PORT': 'None', 'LIDAR_THRESHOLD': 500, 'GPS_PORT': '/dev/ttyUSB0', 'GPS_LOG_INTERVAL': '30 menit', 'GPS_LOG_INTERVAL_MINUTES': 30}"
+    },
+    {
+        "timestamp": "2025-12-10T08:18:44",
+        "level": "INFO",
+        "source": "UI_HOME",
+        "message": "Inference started"
     }
 ]
