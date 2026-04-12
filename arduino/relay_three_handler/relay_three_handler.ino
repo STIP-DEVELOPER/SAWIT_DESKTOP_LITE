@@ -1,6 +1,7 @@
-const int RELAY_LEFT = 4;
-const int RELAY_CENTER = 5;
-const int RELAY_RIGHT = 6;
+const int RELAY_LEFT = 8;
+const int RELAY_CENTER = 9;
+const int RELAY_RIGHT = 10;
+
 
 const int RELAY_ON = HIGH;
 const int RELAY_OFF = LOW;
@@ -17,6 +18,12 @@ void updateBusySignal() {
   if (busy != lastBusy) {
     lastBusy = busy;
     Serial.print(busy ? '1' : '0');
+  }
+}
+
+void discardSerialRxPending() {
+  while (Serial.available() > 0) {
+    (void)Serial.read();
   }
 }
 
@@ -81,9 +88,13 @@ void loop() {
   }
 
   char c = (char)Serial.read();
-  if (c == 'L') {
-    handleL();
-  } else if (c == 'R') {
-    handleR();
+  if (c == 'L' || c == 'R') {
+    discardSerialRxPending();
+    if (c == 'L') {
+      handleL();
+    } else {
+      handleR();
+    }
+    discardSerialRxPending();
   }
 }
