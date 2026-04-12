@@ -1,11 +1,15 @@
 import os
+import time
 from PyQt5.QtCore import QThread, pyqtSignal
 from PyQt5.QtGui import QImage
 import cv2
 from ultralytics import YOLO
+import pyrealsense2 as rs
+import numpy as np
 
 from configs.config_manager import ConfigManager
 from controller.serial import SerialController
+from services.database import insert_detection
 from utils.path import ROOT_DIR
 
 
@@ -13,40 +17,59 @@ class YOLOThreadController(QThread):
     frame_ready = pyqtSignal(QImage)
     detection_ready = pyqtSignal(str)
 
-    def __init__(self, lidar_left, lidar_right):
+    def __init__(self):
         super().__init__()
         self.running = False
-        self.cap = None
-        self.left_distance = None
-        self.right_distance = None
 
+        # RealSense pipeline will be initialized here
+        self.pipeline = rs.pipeline()
+        config = rs.config()
+        # color + depth 640x480 @30
+        config.enable_stream(rs.stream.color, 640, 480, rs.format.bgr8, 30)
+        config.enable_stream(rs.stream.depth, 640, 480, rs.format.z16, 30)
+
+        # start pipeline now (safe to start here)
+        self.profile = self.pipeline.start(config)
+        # get depth scale (meters per unit)
+        self.depth_scale = self.profile.get_device().first_depth_sensor().get_depth_scale()
+        print(f"[YOLOThread] Depth scale: {self.depth_scale} m per unit")
+        # align depth -> color
+        self.align = rs.align(rs.stream.color)
+
+        # configuration + model + serial
         self._init_configs()
         self._init_serial_controller()
 
-        self.lidar_left = lidar_left
-        self.lidar_right = lidar_right
-
-        self.lidar_left.data_received.connect(self.update_left_distance)
-        self.lidar_right.data_received.connect(self.update_right_distance)
-
+    # ---------------------
+    # Initialization
+    # ---------------------
     def _init_configs(self):
         self.config_manager = ConfigManager()
         self.configs = self.config_manager.get_all()
 
+        # kept for backward compatibility though we use RealSense
         self.camera_index = self.configs.get("CAMERA_INDEX", 0)
-        self.model_name = self.configs.get("YOLO_MODEL", "medium_tree")
-        self.conf_threshold = self.configs.get("CONFIDENCE", 0.6)
+        self.model_name = self.configs.get("YOLO_MODEL", "yolo11n_ncnn_model")
+        self.conf_threshold = float(self.configs.get("CONFIDENCE", 0.6))
         self.serial_port = self.configs.get("SERIAL_PORT", "")
-        self.baudrate = self.configs.get("BAUDRATE", 9600)
-        self.frame_skip = self.configs.get("FPS", 5)
-        self.lidar_threshold = self.configs.get("LIDAR_THRESHOLD", 200)
+        self.baudrate = int(self.configs.get("BAUDRATE", 9600))
+        self.frame_skip = int(self.configs.get("FPS", 5))  # how many frames to skip between inference
+        # lidar_threshold was in cm previously — convert to meters for compatibility
+        self.lidar_threshold_cm = float(self.configs.get("LIDAR_THRESHOLD", 200))
+        self.max_distance_m = self.lidar_threshold_cm / 100.0  # meters
+
+        # min/max distance to consider valid (meters)
+        # Default minimal 0.1 m (10 cm)
+        self.min_distance_m = float(self.configs.get("MIN_DISTANCE_M", 0.10))
 
         self.counter = 0
+
+        # load model
         self.model = YOLO(self._get_model_path(self.model_name))
 
     def _get_model_path(self, model_name):
+        # model folder under ROOT_DIR/models/<model_name>
         MODEL_PATH = os.path.join(ROOT_DIR, "models", model_name)
-
         print(f"[YOLOThread] Model path: {MODEL_PATH}")
         return MODEL_PATH
 
@@ -59,175 +82,268 @@ class YOLOThreadController(QThread):
         else:
             self.serial_controller = None
 
-    def update_left_distance(self, data):
-        self.left_distance = data["distance_cm"]
-
-    def update_right_distance(self, data):
-        self.right_distance = data["distance_cm"]
-
-    def _is_distance_valid(self, position):
-        print(f"[YOLOThread] Checking distance for position: {position}")
-        # MIN_THRESHOLD = 10  # minimum 10 cm
-
-        # if position == "LEFT":
-        #     print(f"======LEFT: {self.left_distance}cm")
-        #     print(f"======[YOLOThrede] : min threshold {MIN_THRESHOLD}")
-        #     print(f"======[YOLOThrede] : max threshold {self.lidar_threshold}")
-        #     return (
-        #         self.left_distance is not None
-        #         and MIN_THRESHOLD < self.left_distance < self.lidar_threshold
-        #     )
-
-        # elif position == "RIGHT":
-        #     print(f"======LEFT: {self.left_distance}cm")
-        #     print(f"======[YOLOThrede] : min threshold {MIN_THRESHOLD}")
-        #     print(f"======[YOLOThrede] : max threshold {self.lidar_threshold}")
-        #     return (
-        #         self.right_distance is not None
-        #         and MIN_THRESHOLD < self.right_distance < self.lidar_threshold
-        #     )
-
+    # ---------------------
+    # Helper utilities
+    # ---------------------
+    def _is_distance_valid(self, distance_m):
+        """Return True if distance (m) is within configured valid range."""
+        if distance_m is None:
+            return False
+        if distance_m <= 0:
+            return False
+        if distance_m < self.min_distance_m:
+            return False
+        if distance_m > self.max_distance_m:
+            return False
         return True
 
     def get_object_position(self, frame_width, box):
-        x1, y1, x2, y2 = box.xyxy[0]
+        """Return 'LEFT' or 'RIGHT' based on bounding box center."""
+        coords = box.xyxy[0]
+        # handle both tensor or numpy array
+        if hasattr(coords, "cpu"):
+            coords = coords.cpu().numpy()
+        x1, y1, x2, y2 = coords
         x_center = (x1 + x2) / 2
         half_width = frame_width / 2
-
         return "LEFT" if x_center < half_width else "RIGHT"
 
     def _send_serial_message(self, message):
+        """Send LEFT/RIGHT to Arduino through SerialController."""
         if (
             self.serial_controller
+            and hasattr(self.serial_controller, "ser")
             and self.serial_controller.ser
-            and self.serial_controller.ser.is_open
+            and getattr(self.serial_controller.ser, "is_open", False)
         ):
             if self.serial_controller.is_busy:
                 print("[YOLOThread] Arduino is BUSY → Skip sending")
                 self.detection_ready.emit("[YOLOThread] Arduino is BUSY → Skip sending")
                 return
+            # send message (SerialController._encode_command handles LEFT/RIGHT->L/R)
+            try:
+                self.serial_controller.send(message)
+                print(f"[YOLOThread] Sent serial message: {message}")
+            except Exception as e:
+                print(f"[YOLOThread] Serial send failed: {e}")
+                self.detection_ready.emit(f"[ERROR] Serial send failed: {e}")
 
-            self.serial_controller.send(message)
-
+    # keep setup() for compatibility with inference.py (no-op for RealSense)
     def setup(self):
-        inferance_type = "webcam"
-        source = (
-            self.camera_index
-            if inferance_type == "webcam"
-            else "videos/sample-small-v1.mp4"
-        )
+        # For backward compatibility inference.py calls setup() before start()
+        # RealSense already started in __init__, so we simply return
+        return
 
-        self.cap = cv2.VideoCapture(source)
-
-        if not self.cap.isOpened():
-            raise RuntimeError(f"Failed to open camera at index {self.camera_index}")
-
-        self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
-        self.cap.set(cv2.CAP_PROP_FPS, 30)
-        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-
+    # ---------------------
+    # Main loop
+    # ---------------------
     def run(self):
         self.running = True
         last_annotated = None
 
-        while self.running:
-            if self.cap is None:
-                break
+        try:
+            while self.running:
+                # Read frames from RealSense
+                try:
+                    frames = self.pipeline.wait_for_frames(timeout_ms=5000)
+                except Exception as e:
+                    # sometimes wait_for_frames times out or fails; log and continue
+                    self.detection_ready.emit(f"[ERROR] RealSense frame error: {e}")
+                    continue
 
-            ret, frame = self.cap.read()
+                aligned = self.align.process(frames)
+                color_frame = aligned.get_color_frame()
+                depth_frame = aligned.get_depth_frame()
 
-            if not ret or frame is None:
-                QThread.msleep(10)
-                continue
+                if not color_frame or not depth_frame:
+                    # no valid frame
+                    QThread.msleep(5)
+                    continue
 
-            else:
+                color_image = np.asanyarray(color_frame.get_data())
+                depth_image = np.asanyarray(depth_frame.get_data())
+
+                h, w = color_image.shape[:2]
+                frame_center = w // 2
+
+                # control inference frequency
                 self.counter += 1
-                do_detect = self.counter % max(1, self.frame_skip) == 0
+                do_detect = (self.counter % max(1, self.frame_skip)) == 0
+
+                annotated = color_image.copy()  # fallback if no detection
+                closest_left = None   # (box, distance_m, label, conf)
+                closest_right = None  # (box, distance_m, label, conf)
 
                 if do_detect:
-                    if not self.running:
-                        break
-
+                    # run YOLO on color_image
                     results = self.model(
-                        frame,
+                        color_image,
                         imgsz=640,
                         verbose=False,
                         conf=self.conf_threshold,
                     )
 
-                    if not self.running:
-                        break
+                    # annotated image from result (plot draws all detections)
+                    try:
+                        annotated = results[0].plot() if len(results) > 0 else color_image.copy()
+                    except Exception:
+                        annotated = color_image.copy()
 
-                    annotated = results[0].plot()
-                    last_annotated = annotated
+                    # iterate detections and compute depth per bbox center
+                    if results and results[0].boxes is not None and len(results[0].boxes) > 0:
+                        for box in results[0].boxes:
+                            # get bbox coords robustly (tensor or numpy)
+                            coords = box.xyxy[0]
+                            if hasattr(coords, "cpu"):
+                                coords = coords.cpu().numpy()
+                            x1, y1, x2, y2 = [int(v) for v in coords]
 
-                    if results[0].boxes is not None and len(results[0].boxes) > 0:
-                        cls = int(results[0].boxes[0].cls)
-                        name = results[0].names[cls]
-                        conf = float(results[0].boxes[0].conf)
-                        box = results[0].boxes[0]
-                        position = self.get_object_position(frame.shape[1], box)
+                            # center point, clipped to image
+                            cx = int((x1 + x2) / 2)
+                            cy = int((y1 + y2) / 2)
+                            cx = np.clip(cx, 0, w - 1)
+                            cy = np.clip(cy, 0, h - 1)
 
-                        message = ""
+                            # read depth and convert to meters
+                            try:
+                                depth_raw = int(depth_image[cy, cx])
+                                distance_m = float(depth_raw) * float(self.depth_scale)
+                            except Exception:
+                                distance_m = None
 
-                        if position == "LEFT":
-                            message = (
-                                f"Left |{name}| {conf:.2f}| {self.left_distance} cm"
+                            # label & conf
+                            # box.cls and box.conf might be tensor -> convert safely
+                            try:
+                                cls_val = box.cls[0]
+                                if hasattr(cls_val, "cpu"):
+                                    cls_id = int(cls_val.cpu().numpy())
+                                else:
+                                    cls_id = int(cls_val)
+                            except Exception:
+                                cls_id = 0
+                            label = results[0].names[cls_id] if results else "obj"
+
+                            try:
+                                conf_val = box.conf[0]
+                                if hasattr(conf_val, "cpu"):
+                                    conf = float(conf_val.cpu().numpy())
+                                else:
+                                    conf = float(conf_val)
+                            except Exception:
+                                conf = 0.0
+
+                            # determine position
+                            position = "LEFT" if cx < frame_center else "RIGHT"
+                            
+                            distance_text = (
+                                f"{distance_m:.2f} m" if (distance_m and distance_m > 0) else "N/A"
                             )
 
-                        if position == "RIGHT":
-                            message = (
-                                f"Right |{name}| {conf:.2f}| {self.right_distance} cm"
+                            # emit detection log for UI (all objects)
+                            # keep consistent format with previous implementation (cm)
+                            dist_cm = int(distance_m * 100) if (distance_m and distance_m > 0) else -1
+                            self.detection_ready.emit(
+                                f"{position} |{label}| {conf:.2f}| {dist_cm if dist_cm>=0 else 'N/A'} cm"
                             )
 
-                        self.detection_ready.emit(message)
-
-                        if self._is_distance_valid(position):
-                            self._send_serial_message(position)
+                            # update closest per side (only if distance valid)
+                            if distance_m and self._is_distance_valid(distance_m):
+                                if position == "LEFT":
+                                    if closest_left is None or distance_m < closest_left[1]:
+                                        closest_left = (position, distance_m, label, conf)
+                                else:  # RIGHT
+                                    if closest_right is None or distance_m < closest_right[1]:
+                                        closest_right = (position, distance_m, label, conf)
+                
+                
+                            label_text = f"{position} | {label} | {conf:.2f} | {distance_text}"
+                            cv2.putText(
+                                annotated,
+                                label_text,
+                                (x1, max(y1 - 10, 0)),
+                                cv2.FONT_HERSHEY_SIMPLEX,
+                                0.6,
+                                (0, 255, 0),
+                                2,
+                                cv2.LINE_AA
+                            )
+                            
                 else:
-                    annotated = last_annotated if last_annotated is not None else frame
+                    # reuse last annotated frame if skipping detection
+                
+                    annotated = last_annotated if last_annotated is not None else color_image.copy()
 
-            if annotated is None or annotated.size == 0:
-                continue
+                # Send serial only for closest valid objects (LEFT and RIGHT)
+                # Simpan ke MySQL setiap deteksi yang dikirim ke serial (confidence, posisi, timestamp)
+                try:
+                    if closest_left:
+                        position, _dist, _label, conf = closest_left
+                        self._send_serial_message("LEFT")
+                        insert_detection(confidence=conf, position=position)
+                    if closest_right:
+                        position, _dist, _label, conf = closest_right
+                        self._send_serial_message("RIGHT")
+                        insert_detection(confidence=conf, position=position)
+                except Exception as e:
+                    # log serial send error
+                    self.detection_ready.emit(f"[ERROR] Serial send error: {e}")
 
-            rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
-            h, w = rgb.shape[:2]
+                # Prepare image for Qt (convert to RGB)
+                try:
+                    rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
+                    h2, w2 = rgb.shape[:2]
+                    bytes_per_line = 3 * w2
+                    qt_image = QImage(rgb.data, w2, h2, bytes_per_line, QImage.Format_RGB888).copy()
+                    # emit frame to UI
+                    self.frame_ready.emit(qt_image)
+                except Exception as e:
+                    # fallback: convert original color_image
+                    try:
+                        rgb = cv2.cvtColor(color_image, cv2.COLOR_BGR2RGB)
+                        h2, w2 = rgb.shape[:2]
+                        qt_image = QImage(rgb.data, w2, h2, 3 * w2, QImage.Format_RGB888).copy()
+                        self.frame_ready.emit(qt_image)
+                    except Exception as e2:
+                        self.detection_ready.emit(f"[ERROR] Image conversion error: {e2}")
 
-            if not self.running:
-                break
+                # keep last_annotated for frame-skip behavior
+                last_annotated = annotated
 
-            qt_image = QImage(rgb.data, w, h, w * 3, QImage.Format_RGB888).copy()
+                # small sleep to yield
+                QThread.msleep(1)
 
-            if not self.running:
-                break
+        except Exception as e:
+            self.detection_ready.emit(f"[ERROR] YOLOThread run error: {e}")
 
-            try:
-                self.frame_ready.emit(qt_image)
-            except RuntimeError:
-                break
+        # ensure pipeline stopped
+        try:
+            self.pipeline.stop()
+        except Exception:
+            pass
 
+    # ---------------------
+    # stop & cleanup
+    # ---------------------
     def stop(self):
         print("[YOLOThread] Stop requested")
-
         self.running = False
 
-        # Tunggu loop selesai
+        # wait for thread to finish
         if self.isRunning():
             self.wait()
 
-        # Cleanup camera
+        # stop real sense pipeline
         try:
-            if self.cap is not None:
-                self.cap.release()
-        except Exception as e:
-            print("[YOLOThread] cap release error:", e)
+            self.pipeline.stop()
+        except Exception:
+            pass
 
-        self.cap = None
-
-        if self.serial_controller:
-            self.serial_controller.stop()
+        # cleanup serial controller
+        if getattr(self, "serial_controller", None):
+            try:
+                self.serial_controller.stop()
+            except Exception:
+                pass
             self.serial_controller = None
 
         print("[YOLOThread] Fully stopped")
