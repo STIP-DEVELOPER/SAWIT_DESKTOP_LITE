@@ -1,14 +1,19 @@
 {
-    "CAMERA_INDEX": 0,
-    "YOLO_MODEL": "general_ncnn_model",
-    "SERIAL_PORT": "None",
+    "CAMERA_INDEX": 2,
+    "YOLO_MODEL": "smalltreev1_ncnn_model",
+    "SERIAL_PORT": "/dev/ttyUSB0",
     "CONFIDENCE": 0.5,
     "BAUDRATE": 9600,
-    "FPS": 5,
+    "FPS": 10,
     "LIDAR_LEFT_PORT": "None",
     "LIDAR_RIGHT_PORT": "None",
-    "LIDAR_THRESHOLD": 100,
-    "GPS_PORT": "",
+    "LIDAR_THRESHOLD": 500,
+    "GPS_PORT": "/dev/ttyUSB0",
     "GPS_LOG_INTERVAL": "30 menit",
-    "GPS_LOG_INTERVAL_MINUTES": 30
+    "GPS_LOG_INTERVAL_MINUTES": 30,
+    "MYSQL_HOST": "localhost",
+    "MYSQL_PORT": 3306,
+    "MYSQL_USER": "adminer",
+    "MYSQL_PASSWORD": "P3rt4m4xTurb0!",
+    "MYSQL_DATABASE": "sawit_detections"
 }

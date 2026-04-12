@@ -23,6 +23,7 @@ dependencies = [
     "pynmea2>=1.19.0",
     "pyqtwebengine>=5.15.7",
     "ollama>=0.6.1",
+    "PyMySQL>=1.1.0",
 ]
 
 [tool.uv]
